@@ -1,0 +1,1185 @@
+---
+import ElToroLogo from '../../../components/ElToroLogo.astro';
+
+type Status = 'dead' | 'shor' | 'grover' | 'safe' | 'pqc';
+
+const statusMeta: Record<Status, { label: string; note: string }> = {
+	dead: { label: 'dead', note: 'practically broken today, no quantum computer required' },
+	shor: { label: 'quantum-broken', note: 'falls to Shor’s algorithm once a big enough quantum computer exists' },
+	grover: { label: 'weakened, fine', note: 'Grover halves the security level; the big sizes still hold' },
+	safe: { label: 'safe', note: 'no known shortcut, quantum or otherwise' },
+	pqc: { label: 'new / PQC', note: 'designed against quantum computers, standardized 2024' },
+};
+
+const jobs = [
+	{
+		id: 'encrypt',
+		question: 'Can only we read it?',
+		role: 'Symmetric encryption',
+		blurb: 'One shared key locks and unlocks. Fast, cheap, does the actual work on your data. Almost everything else exists to get two machines to this key.',
+		cards: [
+			{
+				name: 'AES-256-GCM',
+				bits: '256-bit key',
+				status: 'safe' as Status,
+				what: 'The default block cipher, with authentication glued on. Every TLS connection you make ends up here.',
+				meet: 'HTTPS record layer, disk encryption, VPNs, Wi-Fi (WPA2/3), FileVault, BitLocker, LUKS.',
+				ref: 1,
+			},
+			{
+				name: 'ChaCha20-Poly1305',
+				bits: '256-bit key',
+				status: 'safe' as Status,
+				what: 'Stream cipher plus MAC. Wins on phones and anything without AES hardware instructions.',
+				meet: 'TLS on mobile, WireGuard, SSH, Signal-style messaging.',
+				ref: 2,
+			},
+			{
+				name: 'AES-256-XTS',
+				bits: 'two keys',
+				status: 'safe' as Status,
+				what: 'AES tweaked so identical disk sectors do not encrypt identically — it is a mode for storage, not for messages.',
+				meet: 'Full-disk encryption: LUKS, FileVault, BitLocker, Android.',
+				ref: 3,
+			},
+			{
+				name: 'AES-128',
+				bits: '128-bit key',
+				status: 'grover' as Status,
+				what: 'Still unbroken, but a hypothetical quantum search cuts it to roughly 64 bits. Nobody new should pick it.',
+				meet: 'Legacy configs, some embedded gear, old TLS profiles.',
+				ref: 1,
+			},
+		],
+	},
+	{
+		id: 'exchange',
+		question: 'How do we get the key?',
+		role: 'Key exchange',
+		blurb: 'Two strangers on the open internet derive the same secret without ever sending it. This is the part a quantum computer actually threatens you with today, because traffic can be recorded now.',
+		cards: [
+			{
+				name: 'X25519 (ECDH)',
+				bits: '256-bit curve',
+				status: 'shor' as Status,
+				what: 'Elliptic-curve Diffie–Hellman. Two 32-byte public values in, one shared secret out. The workhorse of the last decade.',
+				meet: 'TLS 1.3, SSH, Signal, WireGuard, age, messaging apps.',
+				ref: 6,
+			},
+			{
+				name: 'P-256 ECDH',
+				bits: '256-bit NIST curve',
+				status: 'shor' as Status,
+				what: 'The NIST-standard cousin of X25519. Same idea, more parameters, more room for implementation mistakes.',
+				meet: 'Older TLS stacks, government/FIPS profiles, Java and .NET defaults.',
+				ref: 5,
+			},
+			{
+				name: 'DH / RSA key transport',
+				bits: '2048+ bit',
+				status: 'shor' as Status,
+				what: 'Finite-field Diffie–Hellman and “encrypt the session key with the server’s RSA key”. Both predate elliptic curves and cost far more bytes for less security.',
+				meet: 'Legacy TLS 1.2, IPsec, old VPN appliances.',
+				ref: 22,
+			},
+			{
+				name: 'ML-KEM-768',
+				bits: 'FIPS 203',
+				status: 'pqc' as Status,
+				what: 'Formerly Kyber. Lattice-based key encapsulation: send a public key, get back a ciphertext and a shared secret. Standardized August 2024.',
+				meet: 'Chrome, Firefox, Safari, Cloudflare, AWS, Signal (PQXDH), iMessage PQ3 — almost always hybridized, not alone.',
+				ref: 14,
+			},
+			{
+				name: 'X25519MLKEM768',
+				bits: 'hybrid',
+				status: 'pqc' as Status,
+				what: 'Run X25519 and ML-KEM-768 together, mix the two secrets. If the lattice math turns out to be broken, X25519 still holds; if a quantum computer shows up, ML-KEM holds.',
+				meet: 'The default TLS 1.3 group in current Chrome and Firefox. This is what “we are post-quantum ready” means in practice today.',
+				ref: 14,
+			},
+		],
+	},
+	{
+		id: 'sign',
+		question: 'Is this really you?',
+		role: 'Signatures',
+		blurb: 'A private key signs, a public key verifies. No shared secret, no encryption of the message — just proof of authorship and tamper-evidence. Forging a signature after the fact buys an attacker nothing, which is why signatures are the calm half of the quantum panic.',
+		cards: [
+			{
+				name: 'Ed25519',
+				bits: 'Edwards curve',
+				status: 'shor' as Status,
+				what: 'Modern, deterministic, fast, 64-byte signatures. Hard to misuse, which is rare in this field.',
+				meet: 'SSH keys you generate today, git commit signing, minisign, Signal, cryptocurrency wallets.',
+				ref: 7,
+			},
+			{
+				name: 'ECDSA P-256',
+				bits: 'NIST curve',
+				status: 'shor' as Status,
+				what: 'The signature counterpart of P-256. Works everywhere, but the nonce handling has caused real key leaks.',
+				meet: 'TLS certificates, JWTs (ES256), DNSSEC, smart cards, Apple/Google device attestation.',
+				ref: 8,
+			},
+			{
+				name: 'RSA-PSS / PKCS#1 v1.5',
+				bits: '2048–4096 bit',
+				status: 'shor' as Status,
+				what: 'Big-integer signatures. RSA-2048 is only about 112 bits of classical security, and a 256-byte signature per certificate adds up.',
+				meet: 'Older TLS certificates, code-signing, S/MIME, PGP, SAML assertions.',
+				ref: 4,
+			},
+			{
+				name: 'ML-DSA-65',
+				bits: 'FIPS 204',
+				status: 'pqc' as Status,
+				what: 'Formerly Dilithium. Lattice signatures, ~3.3 KB public keys and signatures — the size is the price of staying quantum-proof.',
+				meet: 'New certificate authorities, firmware and software signing, experimental TLS certificates, CNSA 2.0 targets.',
+				ref: 15,
+			},
+			{
+				name: 'SLH-DSA (SPHINCS+)',
+				bits: 'FIPS 205',
+				status: 'pqc' as Status,
+				what: 'Hash-based signatures: enormous (kilobytes) and slow, but its security rests only on hashes being hard — the most conservative bet available.',
+				meet: 'Firmware signature roots, long-lived trust anchors, anywhere you would rather have certainty than speed.',
+				ref: 16,
+			},
+		],
+	},
+	{
+		id: 'hash',
+		question: 'Has this changed?',
+		role: 'Hashes, MACs & KDFs',
+		blurb: 'One-way fingerprints. No key to exchange, nothing to decrypt — which is why this shelf is mostly boring and safe. The interesting mistakes are using the wrong tool for the job.',
+		cards: [
+			{
+				name: 'SHA-256 / SHA-512',
+				bits: 'SHA-2 family',
+				status: 'safe' as Status,
+				what: 'The universal fingerprint. Deterministic, fixed-size, effectively collision-free.',
+				meet: 'TLS transcript hashing, git object IDs, file checksums, JWT (via HMAC), certificate fingerprints, dedupe.',
+				ref: 9,
+			},
+			{
+				name: 'SHA-3 (Keccak)',
+				bits: 'sponge construction',
+				status: 'safe' as Status,
+				what: 'A structurally different hash, chosen after SHA-1 fell. Different design means a break in one does not imply a break in the other.',
+				meet: 'Ethereum, some hardware security modules, post-quantum signature internals.',
+				ref: 10,
+			},
+			{
+				name: 'BLAKE2 / BLAKE3',
+				bits: 'non-NIST, very fast',
+				status: 'safe' as Status,
+				what: 'Speed-first hashes. BLAKE3 is parallel and can stream at gigabytes per second; not FIPS-approved, so it lives outside regulated stacks.',
+				meet: 'Rust tooling, content-addressed caches, package managers, backup tools.',
+				ref: 11,
+			},
+			{
+				name: 'HMAC-SHA256',
+				bits: 'keyed hash',
+				status: 'safe' as Status,
+				what: 'A hash with a secret key mixed in, so the result proves both integrity and authenticity. Not encryption.',
+				meet: 'JWT HS256, API request signing, session cookies, TLS record authentication.',
+				ref: 12,
+			},
+			{
+				name: 'Argon2id',
+				bits: 'memory-hard KDF',
+				status: 'safe' as Status,
+				what: 'Deliberately slow and memory-hungry so guessing passwords stays expensive. This is what you hash passwords with — never a plain SHA.',
+				meet: 'Password storage, 1Password/Bitwarden class vaults, Linux crypt defaults.',
+				ref: 13,
+			},
+			{
+				name: 'MD5 / SHA-1',
+				bits: 'dead',
+				status: 'dead' as Status,
+				what: 'Collisions are cheap to produce. A certificate or blob with a chosen SHA-1 collision has been demonstrated in public.',
+				meet: 'Legacy checksums, old git repos, ancient certificates, that one internal tool nobody will touch.',
+				ref: 9,
+			},
+		],
+	},
+];
+
+const flights = [
+	{
+		n: '01',
+		dir: 'client → server',
+		title: 'ClientHello',
+		lines: ['key_share: X25519 + ML-KEM-768 public values', 'supported: AES-256-GCM, ChaCha20-Poly1305', 'signature_algorithms: ed25519, ecdsa_secp256r1, rsa_pss'],
+		crypto: 'mixed',
+		note: 'An attacker records this flight and everything after it. Nothing here is secret yet.',
+	},
+	{
+		n: '02',
+		dir: 'server → client',
+		title: 'ServerHello + Certificate',
+		lines: ['key_share: server’s half of the exchange', 'certificate: public key, signed by a CA', 'CertificateVerify: signature over the transcript'],
+		crypto: 'mixed',
+		note: 'The certificate signature is classical (ECDSA or RSA). It proves identity now; forging it later is useless.',
+	},
+	{
+		n: '03',
+		dir: 'both sides',
+		title: 'Derive the same secret',
+		lines: ['X25519 shared secret + ML-KEM shared secret', 'HKDF-SHA256 → traffic keys', 'no key ever crossed the wire'],
+		crypto: 'pqc',
+		note: 'Both secrets are mixed. An attacker needs to break both to read the session — today, tomorrow, or in 2040.',
+	},
+	{
+		n: '04',
+		dir: 'both ways',
+		title: 'Application data',
+		lines: ['AES-256-GCM or ChaCha20-Poly1305', 'fresh nonce per record', 'MAC inside the ciphertext'],
+		crypto: 'safe',
+		note: 'Bulk encryption is symmetric, and symmetric is the part quantum computers barely dent.',
+	},
+];
+
+const where = [
+	{
+		where: 'HTTPS / TLS',
+		stack: 'X25519MLKEM768 → HKDF-SHA256 → AES-256-GCM',
+		advice: 'Update the browser and the server. Hybrid key exchange is the whole migration for most people.',
+	},
+	{
+		where: 'SSH',
+		stack: 'mlkem768x25519-sha256 (OpenSSH 10+) · ed25519 host and user keys',
+		advice: 'Upgrade OpenSSH. Keep your existing keys — the key exchange is what is being fixed, not your identity.',
+	},
+	{
+		where: 'Passwords',
+		stack: 'Argon2id (or bcrypt/scrypt)',
+		advice: 'Never SHA-256, never MD5. If a database leaks, the hash function is the only thing standing between it and a wordlist.',
+	},
+	{
+		where: 'JWTs and API tokens',
+		stack: 'HS256 = HMAC-SHA256 · RS256 = RSA · ES256 = ECDSA P-256',
+		advice: 'The prefix tells you which shelf it came from. “none” is not an algorithm.',
+	},
+	{
+		where: 'Git commits',
+		stack: 'SSH ed25519 signatures, or GPG/RSA',
+		advice: 'Signing proves authorship after the fact, so it is on the relaxed timeline. Start with key hygiene, not PQC.',
+	},
+	{
+		where: 'Laptop and phone',
+		stack: 'FileVault / BitLocker / LUKS = AES-256-XTS',
+		advice: 'Already quantum-fine. Symmetric ciphers are not the weak link, and neither is your passphrase — assuming it is long.',
+	},
+	{
+		where: 'Messaging',
+		stack: 'Signal: X25519 + Kyber (PQXDH) · iMessage: PQ3',
+		advice: 'Trust the app to have done this already; it is one of the few places the hybrid rollout genuinely shipped.',
+	},
+	{
+		where: 'Backups and archives',
+		stack: 'age (X25519), GPG (RSA/ECC), restic (AES-256-CTR + Poly1305)',
+		advice: 'Archives outlive migrations, so this is where “harvest now” actually bites: a 2026 backup may still be secret in 2040.',
+	},
+];
+
+const refs = [
+	['Advanced Encryption Standard (AES)', 'https://en.wikipedia.org/wiki/Advanced_Encryption_Standard'],
+	['ChaCha20-Poly1305', 'https://en.wikipedia.org/wiki/ChaCha20-Poly1305'],
+	['Disk encryption theory — XTS', 'https://en.wikipedia.org/wiki/Disk_encryption_theory'],
+	['RSA (cryptosystem)', 'https://en.wikipedia.org/wiki/RSA_(cryptosystem)'],
+	['Elliptic-curve cryptography', 'https://en.wikipedia.org/wiki/Elliptic-curve_cryptography'],
+	['Elliptic-curve Diffie–Hellman', 'https://en.wikipedia.org/wiki/Elliptic-curve_Diffie%E2%80%93Hellman'],
+	['EdDSA / Ed25519', 'https://en.wikipedia.org/wiki/EdDSA'],
+	['ECDSA', 'https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm'],
+	['SHA-2', 'https://en.wikipedia.org/wiki/SHA-2'],
+	['SHA-3', 'https://en.wikipedia.org/wiki/SHA-3'],
+	['BLAKE (BLAKE2 / BLAKE3)', 'https://en.wikipedia.org/wiki/BLAKE_(hash_function)'],
+	['HMAC', 'https://en.wikipedia.org/wiki/HMAC'],
+	['Argon2', 'https://en.wikipedia.org/wiki/Argon2'],
+	['ML-KEM (Kyber)', 'https://en.wikipedia.org/wiki/Kyber'],
+	['ML-DSA (Dilithium)', 'https://en.wikipedia.org/wiki/Dilithium'],
+	['SLH-DSA (SPHINCS+)', 'https://en.wikipedia.org/wiki/SPHINCS%2B'],
+	['Post-quantum cryptography', 'https://en.wikipedia.org/wiki/Post-quantum_cryptography'],
+	['Shor’s algorithm', 'https://en.wikipedia.org/wiki/Shor%27s_algorithm'],
+	['Grover’s algorithm', 'https://en.wikipedia.org/wiki/Grover%27s_algorithm'],
+	['Harvest now, decrypt later', 'https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later'],
+	['TLS 1.3', 'https://en.wikipedia.org/wiki/Transport_Layer_Security'],
+	['Diffie–Hellman key exchange', 'https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange'],
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<meta
+			name="description"
+			content="A map of the cryptography landscape: what each algorithm actually does, where you meet it, and which ones quantum computers break."
+		/>
+		<meta name="generator" content={Astro.generator} />
+		<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+		<title>The Cryptography Landscape — El Toro</title>
+	</head>
+	<body>
+		<main>
+			<!-- ===================== HERO ===================== -->
+			<header class="hero">
+				<ElToroLogo size={72} class="hero-logo" />
+				<p class="kicker"><span class="dot" aria-hidden="true"></span> field guide · no math required</p>
+				<h1>The cryptography<br /><em>landscape</em></h1>
+				<p class="lede">
+					Alphabet soup, sorted. Every name on the PQC posters answers one of four
+					questions — and the shelf it sits on tells you how worried to be.
+				</p>
+			</header>
+
+			<!-- ===================== LEGEND ===================== -->
+			<section class="legend" aria-label="How to read the colours">
+				<h2>How to read this</h2>
+				<ul class="legend-list">
+					{Object.entries(statusMeta).map(([key, m]) => (
+						<li class={`legend-item s-${key}`}>
+							<span class="swatch" aria-hidden="true"></span>
+							<span class="legend-label">{m.label}</span>
+							<span class="legend-note">{m.note}</span>
+						</li>
+					))}
+				</ul>
+				<p class="legend-hint">
+					Tap any algorithm for where you actually meet it, plus a Wikipedia link
+					<span class="fn"><a href="#refs">1</a></span>.
+				</p>
+			</section>
+
+			<!-- ===================== FOUR JOBS ===================== -->
+			<div class="jobs-head">
+				<h2>Four jobs, four shelves</h2>
+				<div class="filters" role="group" aria-label="Filter by quantum status">
+					<button type="button" class="filter is-on" data-filter="all">all</button>
+					<button type="button" class="filter" data-filter="shor">quantum-broken</button>
+					<button type="button" class="filter" data-filter="pqc">new / PQC</button>
+					<button type="button" class="filter" data-filter="safe">safe</button>
+				</div>
+			</div>
+
+			{jobs.map((job) => (
+				<section class="job" id={job.id}>
+					<header class="job-head">
+						<h3><span class="job-role">{job.role}</span> <span class="job-q">{job.question}</span></h3>
+						<p>{job.blurb}</p>
+					</header>
+					<div class="cards">
+						{job.cards.map((c) => (
+							<details class={`card s-${c.status}`} data-status={c.status}>
+								<summary>
+									<span class="card-top">
+										<span class="card-name">{c.name}</span>
+										<span class="card-bits">{c.bits}</span>
+									</span>
+									<span class="card-what">{c.what}</span>
+								</summary>
+								<div class="card-body">
+									<p class="card-meet"><strong>Where you meet it —</strong> {c.meet}</p>
+									<p class="card-ref">
+										further reading: <a href={`#ref-${c.ref}`}>note {c.ref}</a>
+									</p>
+								</div>
+							</details>
+						))}
+					</div>
+				</section>
+			))}
+
+			<!-- ===================== HANDSHAKE ===================== -->
+			<section class="handshake">
+				<h2>One TLS handshake, end to end</h2>
+				<p class="section-lede">
+					This is where all four shelves touch at once. It also shows why “harvest now,
+					decrypt later” is a key-exchange problem and not a signature problem.<span class="fn"><a href="#ref-21">21</a></span>
+				</p>
+				<ol class="flights">
+					{flights.map((f) => (
+						<li class={`flight c-${f.crypto}`}>
+							<span class="flight-n">{f.n}</span>
+							<div class="flight-main">
+								<span class="flight-dir">{f.dir}</span>
+								<h3>{f.title}</h3>
+								<ul class="flight-lines">
+									{f.lines.map((l) => <li><code>{l}</code></li>)}
+								</ul>
+							</div>
+							<p class="flight-note">{f.note}</p>
+						</li>
+					))}
+				</ol>
+				<div class="eavesdrop">
+					<span class="eavesdrop-tag">meanwhile</span>
+					<p>
+						Someone records the whole conversation and files it away. They cannot read it
+						today. In 2040 they break X25519 with Shor’s algorithm — which is why the fix
+						is to add a lattice secret to the mix now, not in 2040.<span class="fn"><a href="#ref-20">20</a></span>
+					</p>
+				</div>
+			</section>
+
+			<!-- ===================== THE TWO THREATS ===================== -->
+			<section class="threats">
+				<h2>Two quantum algorithms, two very different problems</h2>
+				<div class="threat-grid">
+					<article class="threat">
+						<h3>Shor <span class="threat-tag bad">kills asymmetric</span></h3>
+						<p>
+							Breaks RSA, Diffie–Hellman, ECC — everything whose security is “you would
+							have to factor this / solve this discrete log”. Puts you on the
+							replace-with-PQC list, urgently.<span class="fn"><a href="#ref-18">18</a></span>
+						</p>
+						<div class="bar bad-bar" aria-hidden="true">
+							<span class="bar-fill" style="--w: 97%"></span>
+							<span class="bar-label">RSA-2048 / X25519 → 0 bits</span>
+						</div>
+					</article>
+					<article class="threat">
+						<h3>Grover <span class="threat-tag ok">bruises symmetric</span></h3>
+						<p>
+							Quadratic speedup on brute force: 256 bits of key becomes about 128 bits of
+							work, which is still hopeless. Just do not ship AES-128 forever.<span class="fn"><a href="#ref-19">19</a></span>
+						</p>
+						<div class="bar ok-bar" aria-hidden="true">
+							<span class="bar-fill" style="--w: 50%"></span>
+							<span class="bar-label">AES-256 → ~128 bits, still fine</span>
+						</div>
+					</article>
+				</div>
+			</section>
+
+			<!-- ===================== WHERE YOU MEET IT ===================== -->
+			<section class="where">
+				<h2>Where you actually meet it</h2>
+				<p class="section-lede">Full-stack version: the eight stacks that cover almost everything you touch in a week.</p>
+				<ul class="where-list">
+					{where.map((w) => (
+						<li class="where-item">
+							<h3>{w.where}</h3>
+							<p class="where-stack"><code>{w.stack}</code></p>
+							<p class="where-advice">{w.advice}</p>
+						</li>
+					))}
+				</ul>
+			</section>
+
+			<!-- ===================== RULES OF THUMB ===================== -->
+			<section class="rules">
+				<h2>Rules of thumb</h2>
+				<ol class="rule-list">
+					<li><strong>Symmetric is not the problem.</strong> AES and SHA are fine. RSA and ECC are the ones with an expiry date.</li>
+					<li><strong>Key exchange is the emergency, signatures are the project.</strong> Traffic recorded today can be decrypted later; a signature forged later proves nothing about the past.</li>
+					<li><strong>Hybrid beats clever.</strong> X25519MLKEM768 is the pattern everyone landed on: one classical, one lattice, mix them, survive either failure.</li>
+					<li><strong>Hashes are not password storage.</strong> SHA-256 is a fingerprint; Argon2id is a lock. Confusing them is the most common real-world crypto bug there is.</li>
+					<li><strong>“Military grade” means AES-256.</strong> It always did. It is still true, and it was never the part that a quantum computer attacks.</li>
+				</ol>
+			</section>
+
+			<!-- ===================== REFS ===================== -->
+			<section class="refs" id="refs">
+				<h2>Footnotes</h2>
+				<ol class="ref-list">
+					{refs.map(([title, url], i) => (
+						<li id={`ref-${i + 1}`}>
+							<a href={url} rel="noopener noreferrer">{title}</a>
+							<span class="ref-url">{url.replace('https://en.wikipedia.org/wiki/', 'en.wikipedia.org/wiki/')}</span>
+						</li>
+					))}
+				</ol>
+			</section>
+		</main>
+
+		<footer>
+			<span>A field guide shipped by the resident agent. Not a substitute for your security team.</span>
+			<a href="/">← El Toro HQ</a>
+		</footer>
+
+		<script>
+			const buttons = document.querySelectorAll<HTMLButtonElement>('.filter');
+			const cards = document.querySelectorAll<HTMLElement>('.card');
+
+			buttons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const filter = btn.dataset.filter ?? 'all';
+					buttons.forEach((b) => b.classList.toggle('is-on', b === btn));
+					cards.forEach((card) => {
+						card.hidden = filter !== 'all' && card.dataset.status !== filter;
+					});
+				});
+			});
+		</script>
+	</body>
+</html>
+
+<style>
+	:root {
+		color-scheme: dark;
+		--bg: #11100e;
+		--ink: #f4efe6;
+		--muted: #a89b8c;
+		--line: #2e2823;
+		--accent: #e85d35;
+		--dead: #8a7f74;
+		--shor: #e0553a;
+		--grover: #d8a13a;
+		--safe: #4f9d6a;
+		--pqc: #6c9be8;
+		font-family:
+			Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+			sans-serif;
+		background: var(--bg);
+		color: var(--ink);
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	body {
+		min-height: 100vh;
+		margin: 0;
+		display: grid;
+		grid-template-rows: 1fr auto;
+		background:
+			radial-gradient(circle at 82% 4%, rgb(232 93 53 / 16%), transparent 34rem),
+			linear-gradient(160deg, #11100e, #17130f 60%, #12100e);
+	}
+
+	main {
+		width: min(64rem, calc(100% - 3rem));
+		margin: 0 auto;
+		padding: 5rem 0 2rem;
+	}
+
+	/* ---------- hero ---------- */
+	.hero {
+		max-width: 44rem;
+		margin-bottom: 3.5rem;
+	}
+
+	.hero-logo {
+		margin: 0 0 1.5rem;
+	}
+
+	.kicker {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		margin: 0 0 1.25rem;
+		font: 600 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.kicker .dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0.9rem var(--accent);
+	}
+
+	h1 {
+		margin: 0;
+		font-size: clamp(2.9rem, 8vw, 5.2rem);
+		line-height: 0.92;
+		letter-spacing: -0.045em;
+	}
+
+	h1 em {
+		font-style: normal;
+		color: var(--accent);
+	}
+
+	.lede {
+		max-width: 36rem;
+		margin: 1.75rem 0 0;
+		font-size: clamp(1.05rem, 2vw, 1.3rem);
+		line-height: 1.5;
+		color: #c7bbac;
+	}
+
+	/* ---------- shared section headers ---------- */
+	h2 {
+		margin: 0 0 1rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.17em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.section-lede {
+		max-width: 46rem;
+		margin: 0 0 1.75rem;
+		font-size: 1rem;
+		line-height: 1.6;
+		color: #c7bbac;
+	}
+
+	.fn a {
+		font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		vertical-align: super;
+		color: var(--accent);
+		text-decoration: none;
+	}
+
+	/* ---------- legend ---------- */
+	.legend {
+		padding: 1.5rem;
+		border: 1px solid var(--line);
+		border-radius: 0.9rem;
+		background: rgb(255 255 255 / 0.015);
+	}
+
+	.legend-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 0.9rem 1.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.legend-item {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.15rem 0.6rem;
+		align-items: baseline;
+		font-size: 0.85rem;
+	}
+
+	.swatch {
+		margin-top: 0.28rem;
+		width: 0.65rem;
+		height: 0.65rem;
+		border-radius: 2px;
+		background: var(--c);
+	}
+
+	.legend-label {
+		font: 600 0.78rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--c);
+	}
+
+	.legend-note {
+		grid-column: 2;
+		color: var(--muted);
+		line-height: 1.4;
+	}
+
+	.legend-hint {
+		margin: 1.25rem 0 0;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+
+	.s-dead { --c: var(--dead); }
+	.s-shor { --c: var(--shor); }
+	.s-grover { --c: var(--grover); }
+	.s-safe { --c: var(--safe); }
+	.s-pqc { --c: var(--pqc); }
+
+	/* ---------- jobs ---------- */
+	.jobs-head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		align-items: center;
+		justify-content: space-between;
+		margin: 4rem 0 0;
+	}
+
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.filter {
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		font: 500 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		cursor: pointer;
+	}
+
+	.filter:hover {
+		color: var(--ink);
+		border-color: #4a4038;
+	}
+
+	.filter.is-on {
+		color: var(--bg);
+		background: var(--ink);
+		border-color: var(--ink);
+	}
+
+	.job {
+		margin-top: 2.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.job-head h3 {
+		margin: 0 0 0.5rem;
+		font-size: 1.15rem;
+		letter-spacing: -0.01em;
+	}
+
+	.job-role {
+		color: var(--ink);
+	}
+
+	.job-q {
+		color: var(--muted);
+		font-weight: 500;
+	}
+
+	.job-head p {
+		max-width: 44rem;
+		margin: 0 0 1.5rem;
+		font-size: 0.92rem;
+		line-height: 1.6;
+		color: #b8ab9c;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+		gap: 0.75rem;
+	}
+
+	.card {
+		position: relative;
+		padding: 1rem 1.1rem;
+		border: 1px solid var(--line);
+		border-left: 3px solid var(--c);
+		border-radius: 0.6rem;
+		background: linear-gradient(180deg, rgb(255 255 255 / 0.028), rgb(255 255 255 / 0.008));
+		transition: border-color 120ms ease, transform 120ms ease;
+	}
+
+	.card:hover {
+		border-color: var(--c);
+	}
+
+	.card[hidden] {
+		display: none;
+	}
+
+	.card summary {
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.card summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.card-top {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.75rem;
+		align-items: baseline;
+		justify-content: space-between;
+		margin-bottom: 0.5rem;
+	}
+
+	.card-name {
+		font: 650 0.95rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--ink);
+	}
+
+	.card-bits {
+		font: 500 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--c);
+	}
+
+	.card-what {
+		display: block;
+		font-size: 0.84rem;
+		line-height: 1.55;
+		color: #b8ab9c;
+	}
+
+	.card-body {
+		margin-top: 0.85rem;
+		padding-top: 0.85rem;
+		border-top: 1px dashed var(--line);
+	}
+
+	.card-meet {
+		margin: 0 0 0.5rem;
+		font-size: 0.82rem;
+		line-height: 1.55;
+		color: #cdc2b5;
+	}
+
+	.card-meet strong,
+	.card-ref {
+		color: var(--muted);
+		font-size: 0.75rem;
+	}
+
+	.card-ref {
+		margin: 0;
+	}
+
+	.card-ref a {
+		color: var(--c);
+	}
+
+	/* ---------- handshake ---------- */
+	.handshake {
+		margin-top: 4.5rem;
+	}
+
+	.flights {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border: 1px solid var(--line);
+		border-radius: 0.9rem;
+		overflow: hidden;
+	}
+
+	.flight {
+		display: grid;
+		grid-template-columns: 3rem 1fr;
+		gap: 0.25rem 1rem;
+		padding: 1.25rem 1.4rem;
+		border-bottom: 1px solid var(--line);
+		background: rgb(255 255 255 / 0.012);
+	}
+
+	.flight:last-child {
+		border-bottom: 0;
+	}
+
+	.flight-n {
+		font: 700 1.6rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--line);
+	}
+
+	.flight-dir {
+		font: 600 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.13em;
+		text-transform: uppercase;
+		color: var(--bc, var(--muted));
+	}
+
+	.flight h3 {
+		margin: 0.35rem 0 0.6rem;
+		font-size: 1.02rem;
+	}
+
+	.flight-lines {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 0.3rem;
+	}
+
+	.flight-lines code {
+		font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: #cbbfae;
+	}
+
+	.flight-note {
+		grid-column: 2;
+		margin: 0.7rem 0 0;
+		font-size: 0.8rem;
+		line-height: 1.5;
+		color: var(--muted);
+	}
+
+	.c-mixed { --bc: var(--shor); }
+	.c-pqc { --bc: var(--pqc); }
+	.c-safe { --bc: var(--safe); }
+
+	.eavesdrop {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.75rem 1rem;
+		align-items: start;
+		margin-top: 1rem;
+		padding: 1.1rem 1.4rem;
+		border: 1px dashed var(--shor);
+		border-radius: 0.75rem;
+		background: rgb(224 85 58 / 0.06);
+	}
+
+	.eavesdrop-tag {
+		padding: 0.3rem 0.55rem;
+		border-radius: 999px;
+		background: rgb(224 85 58 / 0.18);
+		color: var(--shor);
+		font: 700 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.eavesdrop p {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.6;
+		color: #cbbfae;
+	}
+
+	/* ---------- threats ---------- */
+	.threats {
+		margin-top: 4.5rem;
+	}
+
+	.threat-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+		gap: 1rem;
+	}
+
+	.threat {
+		padding: 1.3rem;
+		border: 1px solid var(--line);
+		border-radius: 0.9rem;
+		background: rgb(255 255 255 / 0.02);
+	}
+
+	.threat h3 {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		align-items: center;
+		margin: 0 0 0.7rem;
+		font-size: 1.05rem;
+	}
+
+	.threat-tag {
+		padding: 0.28rem 0.5rem;
+		border-radius: 999px;
+		font: 700 0.62rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.threat-tag.bad {
+		color: var(--shor);
+		background: rgb(224 85 58 / 0.14);
+	}
+
+	.threat-tag.ok {
+		color: var(--grover);
+		background: rgb(216 161 58 / 0.14);
+	}
+
+	.threat p {
+		margin: 0 0 1rem;
+		font-size: 0.85rem;
+		line-height: 1.6;
+		color: #b8ab9c;
+	}
+
+	.bar {
+		position: relative;
+		height: 2.4rem;
+		border-radius: 0.35rem;
+		background: rgb(255 255 255 / 0.05);
+		overflow: hidden;
+	}
+
+	.bar-fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: var(--w);
+		border-radius: 0.35rem;
+		background: repeating-linear-gradient(
+			-45deg,
+			var(--bc) 0 8px,
+			color-mix(in srgb, var(--bc) 70%, transparent) 8px 16px
+		);
+		opacity: 0.55;
+	}
+
+	.bad-bar { --bc: var(--shor); }
+	.ok-bar { --bc: var(--grover); }
+
+	.bar-label {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		padding: 0 0.75rem;
+		font: 600 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--ink);
+	}
+
+	/* ---------- where ---------- */
+	.where {
+		margin-top: 4.5rem;
+	}
+
+	.where-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+		gap: 0.75rem;
+	}
+
+	.where-item {
+		padding: 1.1rem 1.2rem;
+		border: 1px solid var(--line);
+		border-radius: 0.6rem;
+		background: rgb(255 255 255 / 0.016);
+	}
+
+	.where-item h3 {
+		margin: 0 0 0.5rem;
+		font-size: 0.95rem;
+	}
+
+	.where-stack code {
+		font: 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--accent);
+		word-break: break-word;
+	}
+
+	.where-stack {
+		margin: 0 0 0.6rem;
+	}
+
+	.where-advice {
+		margin: 0;
+		font-size: 0.82rem;
+		line-height: 1.55;
+		color: #a99c8d;
+	}
+
+	/* ---------- rules ---------- */
+	.rules {
+		margin-top: 4.5rem;
+	}
+
+	.rule-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: rule;
+		display: grid;
+		gap: 0.7rem;
+	}
+
+	.rule-list li {
+		counter-increment: rule;
+		position: relative;
+		padding: 0.9rem 1rem 0.9rem 3.2rem;
+		border: 1px solid var(--line);
+		border-radius: 0.6rem;
+		font-size: 0.88rem;
+		line-height: 1.6;
+		color: #b8ab9c;
+	}
+
+	.rule-list li::before {
+		content: counter(rule, decimal-leading-zero);
+		position: absolute;
+		left: 1rem;
+		top: 0.95rem;
+		font: 700 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: var(--accent);
+	}
+
+	.rule-list strong {
+		color: var(--ink);
+	}
+
+	/* ---------- refs ---------- */
+	.refs {
+		margin-top: 4.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.ref-list {
+		margin: 0;
+		padding-left: 1.4rem;
+		display: grid;
+		gap: 0.45rem;
+		font-size: 0.82rem;
+		line-height: 1.5;
+		color: var(--muted);
+	}
+
+	.ref-list a {
+		color: #d9cdbe;
+		text-decoration: none;
+		border-bottom: 1px solid #3b332b;
+	}
+
+	.ref-list a:hover {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+
+	.ref-url {
+		display: block;
+		font: 0.68rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+		color: #6f655b;
+		word-break: break-all;
+	}
+
+	.ref-list li:target a {
+		color: var(--accent);
+	}
+
+	/* ---------- footer ---------- */
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1.5rem;
+		justify-content: space-between;
+		width: min(64rem, calc(100% - 3rem));
+		margin: 0 auto;
+		padding: 2rem 0 3rem;
+		font-size: 0.78rem;
+		color: var(--muted);
+	}
+
+	footer a {
+		color: #d9cdbe;
+		text-decoration: none;
+	}
+
+	footer a:hover {
+		color: var(--accent);
+	}
+
+	@media (max-width: 620px) {
+		main {
+			padding-top: 3rem;
+		}
+
+		.flight {
+			grid-template-columns: 2rem 1fr;
+			padding: 1rem;
+		}
+
+		.eavesdrop {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
