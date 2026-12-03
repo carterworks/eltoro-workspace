@@ -3,6 +3,57 @@ import ElToroLogo from '../../../components/ElToroLogo.astro';
 
 type Status = 'dead' | 'shor' | 'grover' | 'safe' | 'pqc';
 
+const quadrants = [
+	{
+		area: 'tr',
+		axes: 'keypair · proof',
+		title: 'Signatures',
+		line: 'Private key signs, public key verifies. Proves authorship; no secrecy.',
+		items: [
+			{ n: 'Ed25519', s: 'shor' },
+			{ n: 'ECDSA P-256', s: 'shor' },
+			{ n: 'RSA-PSS', s: 'shor' },
+			{ n: 'ML-DSA', s: 'pqc' },
+			{ n: 'SLH-DSA', s: 'pqc' },
+		],
+	},
+	{
+		area: 'tl',
+		axes: 'shared key · proof',
+		title: 'MACs',
+		line: 'The same secret proves the message was not tampered with. Integrity, not secrecy.',
+		items: [
+			{ n: 'HMAC-SHA256', s: 'safe' },
+			{ n: 'Poly1305', s: 'safe' },
+			{ n: 'GCM tag', s: 'safe' },
+		],
+	},
+	{
+		area: 'br',
+		axes: 'keypair · secrecy',
+		title: 'Key establishment',
+		line: 'No data is encrypted here. Two parties use public values to derive the shared key that lands in the left column.',
+		items: [
+			{ n: 'X25519', s: 'shor' },
+			{ n: 'P-256 ECDH', s: 'shor' },
+			{ n: 'RSA-KEM', s: 'shor' },
+			{ n: 'ML-KEM-768', s: 'pqc' },
+		],
+	},
+	{
+		area: 'bl',
+		axes: 'shared key · secrecy',
+		title: 'Symmetric encryption',
+		line: 'One key locks, the same key unlocks. This is the only place data actually gets encrypted.',
+		items: [
+			{ n: 'AES-256-GCM', s: 'safe' },
+			{ n: 'ChaCha20-Poly1305', s: 'safe' },
+			{ n: 'AES-256-XTS', s: 'safe' },
+			{ n: 'AES-128', s: 'grover' },
+		],
+	},
+];
+
 const statusMeta: Record<Status, { label: string; note: string }> = {
 	dead: { label: 'dead', note: 'practically broken today, no quantum computer required' },
 	shor: { label: 'quantum-broken', note: 'falls to Shor’s algorithm once a big enough quantum computer exists' },
@@ -354,6 +405,51 @@ const refs = [
 				</p>
 			</section>
 
+			<!-- ===================== QUADRANTS ===================== -->
+			<section class="quad-section">
+				<h2>The four quadrants</h2>
+				<p class="section-lede">
+					Two questions decide everything: who holds the key, and what the key is
+					for. Every name on this page lives in one of these four boxes — except the
+					hashes, which have no key at all and sit at the crossing.
+				</p>
+				<figure class="quad">
+					<div class="quad-body">
+						<div class="quad-ylabels" aria-hidden="true">
+							<span>prove it</span>
+							<span>hide it</span>
+						</div>
+						<div class="quad-cells">
+							{quadrants.map((q) => (
+								<article class={`quad-cell q-${q.area}`}>
+									<span class="quad-axes">{q.axes}</span>
+									<h3>{q.title}</h3>
+									<p>{q.line}</p>
+									<ul class="quad-chips">
+										{q.items.map((it) => (
+											<li class={`chip s-${it.s}`}>{it.n}</li>
+										))}
+									</ul>
+								</article>
+							))}
+							<span class="quad-origin" aria-hidden="true">
+								<strong>no key</strong>
+								SHA · BLAKE · Argon2
+							</span>
+						</div>
+					</div>
+					<div class="quad-xlabels" aria-hidden="true">
+						<span>shared key</span>
+						<span>public / private keypair</span>
+					</div>
+					<figcaption>
+						Hashes and KDFs are the fifth thing: no key, no secrecy, no identity — just a
+						fingerprint. That is why they sit in the middle and why they are the boring,
+						safe part of the map.
+					</figcaption>
+				</figure>
+			</section>
+
 			<!-- ===================== FOUR JOBS ===================== -->
 			<div class="jobs-head">
 				<h2>Four jobs, four shelves</h2>
@@ -687,6 +783,152 @@ const refs = [
 	.s-grover { --c: var(--grover); }
 	.s-safe { --c: var(--safe); }
 	.s-pqc { --c: var(--pqc); }
+
+	/* ---------- quadrants ---------- */
+	.quad-section {
+		margin-top: 4rem;
+	}
+
+	.quad {
+		margin: 0;
+	}
+
+	.quad-body {
+		display: grid;
+		grid-template-columns: 2.4rem 1fr;
+		gap: 0.5rem;
+	}
+
+	.quad-ylabels {
+		display: grid;
+		grid-template-rows: 1fr 1fr;
+		gap: 0;
+	}
+
+	.quad-ylabels span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+		font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.quad-ylabels span + span {
+		border-top: 1px solid transparent;
+	}
+
+	.quad-cells {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-areas:
+			"tl tr"
+			"bl br";
+		border: 1px solid var(--line);
+		border-radius: 0.9rem;
+		overflow: hidden;
+		background: linear-gradient(160deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0.006));
+	}
+
+	.quad-cell {
+		margin: 0;
+		padding: 1.4rem 1.4rem 1.5rem;
+	}
+
+	.q-tl { grid-area: tl; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+	.q-tr { grid-area: tr; border-bottom: 1px solid var(--line); }
+	.q-bl { grid-area: bl; border-right: 1px solid var(--line); }
+	.q-br { grid-area: br; }
+
+	.quad-axes {
+		display: block;
+		margin-bottom: 0.5rem;
+		font: 600 0.62rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #7c7166;
+	}
+
+	.quad-cell h3 {
+		margin: 0 0 0.45rem;
+		font-size: 1.05rem;
+		letter-spacing: -0.01em;
+	}
+
+	.quad-cell p {
+		margin: 0 0 1rem;
+		font-size: 0.82rem;
+		line-height: 1.55;
+		color: #a99c8d;
+	}
+
+	.quad-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.chip {
+		padding: 0.28rem 0.55rem;
+		border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--c) 9%, transparent);
+		color: var(--c);
+		font: 500 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+
+	.quad-origin {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		padding: 0.4rem 0.6rem;
+		border: 1px solid var(--line);
+		border-radius: 0.45rem;
+		background: #14110e;
+		color: var(--muted);
+		text-align: center;
+		font: 500 0.62rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	.quad-origin strong {
+		display: block;
+		color: #cbbfae;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		font-size: 0.58rem;
+	}
+
+	.quad-xlabels {
+		display: flex;
+		margin: 0.6rem 0 0 calc(2.4rem + 0.5rem);
+	}
+
+	.quad-xlabels span {
+		flex: 1;
+		text-align: center;
+		font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.quad figcaption {
+		margin-top: 1.1rem;
+		padding-left: 2.9rem;
+		font-size: 0.8rem;
+		line-height: 1.55;
+		color: #8a7f74;
+	}
 
 	/* ---------- jobs ---------- */
 	.jobs-head {
@@ -1166,6 +1408,46 @@ const refs = [
 
 	footer a:hover {
 		color: var(--accent);
+	}
+
+	@media (max-width: 720px) {
+		.quad-body {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+
+		.quad-ylabels,
+		.quad-origin {
+			display: none;
+		}
+
+		.quad-cells {
+			grid-template-columns: 1fr;
+			grid-template-areas:
+				"tl"
+				"tr"
+				"bl"
+				"br";
+		}
+
+		.q-tl,
+		.q-tr,
+		.q-bl {
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.quad-cell {
+			padding: 1.2rem 1.1rem;
+		}
+
+		.quad-xlabels {
+			display: none;
+		}
+
+		.quad figcaption {
+			padding-left: 0;
+		}
 	}
 
 	@media (max-width: 620px) {
