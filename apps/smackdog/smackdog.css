@@ -1,0 +1,572 @@
+/* SmackDog Messenger 4.1 (BETA) — frozen in 2003. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background-color: #000;
+  /* starfield: two offset dot layers */
+  background-image:
+    radial-gradient(#fff 1px, transparent 1.5px),
+    radial-gradient(#9af 1px, transparent 1.5px);
+  background-size: 190px 190px, 130px 130px;
+  background-position: 0 0, 65px 80px;
+  font-family: Tahoma, Verdana, Geneva, sans-serif;
+  font-size: 12px;
+  color: #000;
+}
+
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  text-align: center;
+  padding: 6px 0 10px;
+}
+
+.wordart {
+  margin: 0;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  font-size: 44px;
+  letter-spacing: 2px;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* gradient belongs to the lettering span, not the emoji beside it */
+.wordart .grad {
+  color: #ffd700; /* fallback */
+  background: linear-gradient(#ffe14d, #ff7a00 60%, #c00000);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* color emoji where the platform has it; a visible glyph where it doesn't */
+
+.tagline {
+  margin: 2px 0 0;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  color: #0f0;
+}
+
+.beta {
+  font-weight: bold;
+  color: #ff0;
+}
+
+/* ---------- ticker ---------- */
+
+.ticker {
+  overflow: hidden;
+  border: 2px inset #d4d0c8;
+  background: #000;
+  color: #0f0;
+  font-family: "Courier New", monospace;
+  white-space: nowrap;
+}
+
+/* Two copies, translated by half their combined width: visible on load and
+   seamless at the loop point, unlike the classic empty-then-drifts-in marquee. */
+.ticker-inner {
+  display: flex;
+  width: max-content;
+  animation: scroll 34s linear infinite;
+}
+
+.ticker-inner span { padding-right: 4em; }
+
+@keyframes scroll {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- messenger window ---------- */
+
+.messenger {
+  margin-top: 8px;
+  border: 2px outset #d4d0c8;
+  background: #d4d0c8;
+}
+
+.win-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  background: linear-gradient(#3a6ea5, #0a246a 55%, #a6caf0);
+  color: #fff;
+  font-weight: bold;
+}
+
+.win-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.new-msg {
+  color: #ff0;
+  font-weight: bold;
+}
+
+.win-buttons b {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 4px;
+  border: 1px outset #d4d0c8;
+  background: #d4d0c8;
+  color: #000;
+  font-weight: bold;
+}
+
+.menubar {
+  padding: 2px 6px;
+  border-bottom: 1px solid #808080;
+  background: #d4d0c8;
+}
+
+.menubar span {
+  margin-right: 12px;
+  color: #000;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-bottom: 1px solid #808080;
+}
+
+.tool-icons { flex: 1; }
+
+.tool-icons b {
+  display: inline-block;
+  width: 18px;
+  height: 16px;
+  margin-right: 2px;
+  border: 1px outset #d4d0c8;
+  background: #fff;
+  font-size: 9px;
+  line-height: 16px;
+  text-align: center;
+  color: #000;
+}
+
+/* ---------- panes: thread + buddies ---------- */
+
+.panes {
+  display: flex;
+  border: 2px inset #fff;
+}
+
+.thread-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#thread {
+  height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #808080;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#thread p { margin: 0 0 6px; }
+
+.who { font-weight: bold; }
+
+.who.revolut { color: #c00; }
+
+.who.you { color: #00a; }
+
+.say { color: #000; }
+
+.sys {
+  color: #808080;
+  font-style: italic;
+}
+
+.phish {
+  color: #00f;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+/* composer */
+
+#composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: #d4d0c8;
+}
+
+#composer label { font-weight: bold; }
+
+#message {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  resize: vertical;
+  border: 2px inset #d4d0c8;
+}
+
+.composer-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* buddy list */
+
+.buddy-pane {
+  width: 200px;
+  flex-shrink: 0;
+  border-left: 2px inset #fff;
+  background: #fff;
+  padding: 6px;
+}
+
+.buddy-pane h2, .buddy-pane h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: #00a;
+}
+
+.buddy-pane h3 {
+  margin-top: 8px;
+  color: #808080;
+}
+
+.buddies { list-style: none; margin: 0; padding: 0; }
+
+.buddies li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border-bottom: 1px dotted #ccc;
+}
+
+.buddy-info { flex: 1; min-width: 0; }
+
+.quickjizz {
+  flex-shrink: 0;
+  padding: 1px 4px;
+  background: #d4d0c8;
+  border: 1px outset #d4d0c8;
+  cursor: pointer;
+  font-family: Tahoma, Verdana, sans-serif;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.quickjizz:active { border-style: inset; }
+
+.buddy-name { font-weight: bold; color: #00a; }
+
+.buddy-status {
+  display: block;
+  color: #808080;
+  font-style: italic;
+  font-size: 10px;
+}
+
+.buddies.offline .buddy-name { color: #a0a0a0; }
+
+/* status bar */
+
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 3px 6px;
+  border-top: 1px solid #808080;
+  background: #d4d0c8;
+  font-size: 10px;
+  color: #333;
+}
+
+#total-jizzes { color: #c00; font-weight: bold; }
+
+/* ---------- buttons: classic bevels ---------- */
+
+.btn {
+  font-family: Tahoma, Verdana, sans-serif;
+  font-size: 11px;
+  padding: 2px 10px;
+  background: #d4d0c8;
+  border: 2px outset #d4d0c8;
+  cursor: pointer;
+}
+
+.btn:active { border-style: inset; }
+
+.jizz-btn {
+  background: #c00;
+  color: #ff0;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 6px 18px;
+  letter-spacing: 1px;
+}
+
+.jizz-btn:active { background: #900; }
+
+.fakelink {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: #00f;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.fakelink:active { color: #f00; }
+
+.fakelink-text {
+  color: #00f;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fakelink-text:hover { color: #f00; }
+
+/* ---------- ads ---------- */
+
+.ads { margin-top: 8px; }
+
+.ad {
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border: 2px outset #ffd700;
+  background: #ffff99;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  font-weight: bold;
+  color: #c00;
+  text-align: center;
+}
+
+/* ---------- bottom grid ---------- */
+
+.bottom-grid {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: stretch;
+}
+
+.top-jizzers, .guestbook {
+  flex: 1;
+  min-width: 0;
+  border: 2px outset #d4d0c8;
+  background: #fff;
+  padding: 8px;
+}
+
+.top-jizzers h2, .guestbook h2, .guestbook h3 {
+  margin: 0 0 6px;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  font-size: 16px;
+  color: #c00;
+}
+
+.top-jizzers table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.top-jizzers th, .top-jizzers td {
+  border: 1px inset #d4d0c8;
+  padding: 2px 4px;
+  text-align: left;
+}
+
+.top-jizzers tr.you { background: #ffff99; font-weight: bold; }
+
+.guestbook #guestbook-entries {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 11px;
+}
+
+.guestbook #guestbook-entries li { margin-bottom: 4px; }
+
+#guestbook-form {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#guestbook-form label { font-size: 10px; font-weight: bold; }
+
+#guestbook-form input {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  border: 2px inset #d4d0c8;
+}
+
+#guestbook-form .btn { align-self: flex-start; margin-top: 4px; }
+
+/* ---------- counter row ---------- */
+
+.counter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hitcounter {
+  margin: 0;
+  font-family: "Courier New", monospace;
+  color: #0f0;
+  background: #000;
+  padding: 4px 8px;
+  border: 2px inset #d4d0c8;
+}
+
+.digits {
+  color: #ff0;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.nowplaying {
+  margin: 0;
+  font-size: 10px;
+  color: #ccc;
+}
+
+/* ---------- footer ---------- */
+
+footer {
+  margin-top: 10px;
+  text-align: center;
+  color: #ccc;
+  font-size: 10px;
+}
+
+footer p { margin: 2px 0; }
+
+/* ---------- dialog ---------- */
+
+dialog {
+  border: 2px outset #d4d0c8;
+  background: #fff;
+  font-family: Tahoma, Verdana, sans-serif;
+  max-width: 340px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+dialog h2 {
+  margin: 0 0 6px;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  color: #c00;
+}
+
+dialog .dialog-big {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffd700;
+  text-shadow: 1px 1px 0 #000;
+}
+
+dialog .dialog-small { font-size: 10px; color: #808080; }
+
+dialog form { text-align: center; margin-top: 8px; }
+
+/* ---------- jizz overlay ---------- */
+
+#jizz-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+#jizz-layer .droplet {
+  position: absolute;
+  top: -5%;
+  left: var(--x, 50%);
+  font-size: var(--size, 18px);
+  animation: fall var(--dur, 1s) linear var(--delay, 0s) forwards;
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh); }
+}
+
+#jizz-layer .splat-text {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+  font-size: 40px;
+  font-weight: bold;
+  color: #ff0;
+  text-shadow: 3px 3px 0 #c00, 6px 6px 0 rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: splat-pop 0.3s ease-out;
+}
+
+@keyframes splat-pop {
+  from { transform: translate(-50%, -50%) scale(0.2) rotate(-5deg); }
+  to { transform: translate(-50%, -50%) scale(1) rotate(-5deg); }
+}
+
+/* ---------- blink ---------- */
+
+.blink { animation: blinker 1s steps(1) infinite; }
+
+@keyframes blinker {
+  50% { opacity: 0; }
+}
+
+/* ---------- focus (kept visible on purpose) ---------- */
+
+:focus-visible {
+  outline: 2px dotted #00f;
+  outline-offset: 1px;
+}
+
+.jizz-btn:focus-visible, .win-titlebar :focus-visible { outline-color: #ff0; }
+
+/* ---------- tap targets on touch ---------- */
+
+@media (pointer: coarse) {
+  .btn, .fakelink, .quickjizz { min-height: 48px; min-width: 48px; }
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 720px) {
+  .page { max-width: none; }
+  .panes { flex-direction: column; }
+  .buddy-pane { width: auto; border-left: none; border-top: 2px inset #fff; }
+  .bottom-grid { flex-direction: column; }
+  .wordart { font-size: 32px; }
+  #thread { height: 260px; }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-inner, .blink, .droplet, .splat-text { animation: none !important; }
+}
